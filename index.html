@@ -97,13 +97,40 @@
           document.getElementById("status").innerText =
             "Memproses absensi " + nism + "...";
 
-          // Pengiriman ke Apps Script akan dihubungkan
-          // setelah API server selesai disiapkan.
-          document.getElementById("status").innerText =
-            "QR terbaca: " + nism +
-            ". Menunggu penyambungan server absensi.";
+         const callbackName = "hasilAbsensiQR";
 
-          proses = false;
+window[callbackName] = function(hasil) {
+  if (hasil.sukses) {
+    sudahAbsen.add(nism);
+    document.getElementById("status").innerText =
+      "BERHASIL! " + nism + " tercatat hadir.";
+  } else {
+    document.getElementById("status").innerText =
+      "GAGAL: " + hasil.pesan;
+  }
+
+  delete window[callbackName];
+  proses = false;
+};
+
+const kirim = document.createElement("script");
+
+kirim.src = URL_APPS_SCRIPT +
+  "?aksi=simpanAbsensi" +
+  "&nism=" + encodeURIComponent(nism) +
+  "&token=" + encodeURIComponent(token) +
+  "&callback=" + callbackName;
+
+kirim.onerror = function() {
+  document.getElementById("status").innerText =
+    "Gagal menghubungi server absensi. Coba lagi.";
+  delete window[callbackName];
+  proses = false;
+};
+
+document.body.appendChild(kirim);
+
+          
         }
       ).catch(function(error) {
         document.getElementById("status").innerText =
