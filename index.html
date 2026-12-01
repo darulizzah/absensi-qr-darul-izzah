@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Absensi QR Santri - Darul Izzah</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f5f2;
+      margin: 0;
+      padding: 18px;
+    }
+    .kartu {
+      max-width: 480px;
+      margin: 20px auto;
+      padding: 20px;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 3px 15px #0002;
+      text-align: center;
+    }
+    h2 { color: #17633e; }
+    #reader {
+      width: 100%;
+      margin-top: 15px;
+    }
+    #status {
+      padding: 12px;
+      background: #f1f5f2;
+      border-radius: 8px;
+      overflow-wrap: anywhere;
+    }
+    button {
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 8px;
+      background: #17633e;
+      color: white;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="kartu">
+    <h2>DAYAH DARUL IZZAH AL-AZIZIYAH</h2>
+    <h3>PEMINDAI QR ABSENSI SANTRI</h3>
+
+    <p id="guru">Memeriksa sesi guru...</p>
+    <p id="sesi"></p>
+
+    <div id="reader"></div>
+    <p id="status">Menyiapkan kamera...</p>
+    <button onclick="mulaiKamera()">AKTIFKAN KAMERA</button>
+  </div>
+
+  <script>
+    const URL_APPS_SCRIPT =
+      "https://script.google.com/macros/s/AKfycbyjmEkdKBXt1-gBo3FPwoWD56W8EYivQ2gItiQD-EsHV0X2lm4R4MW4r90ICE1Ltzpf/exec";
+
+    const token = new URLSearchParams(location.search).get("token");
+    let scanner = null;
+    let proses = false;
+    const sudahAbsen = new Set();
+
+    document.getElementById("guru").innerText =
+      token ? "Token sesi diterima." : "Sesi login tidak ditemukan.";
+
+    function mulaiKamera() {
+      if (!token) {
+        document.getElementById("status").innerText =
+          "Silakan login kembali melalui halaman absensi.";
+        return;
+      }
+
+      if (typeof Html5Qrcode === "undefined") {
+        document.getElementById("status").innerText =
+          "Pemindai QR gagal dimuat. Periksa internet.";
+        return;
+      }
+
+      scanner = new Html5Qrcode("reader");
+      document.getElementById("status").innerText =
+        "Meminta izin kamera...";
+
+      scanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        function(teks) {
+          const nism = teks.trim();
+
+          if (proses || sudahAbsen.has(nism)) return;
+
+          proses = true;
+          document.getElementById("status").innerText =
+            "Memproses absensi " + nism + "...";
+
+          // Pengiriman ke Apps Script akan dihubungkan
+          // setelah API server selesai disiapkan.
+          document.getElementById("status").innerText =
+            "QR terbaca: " + nism +
+            ". Menunggu penyambungan server absensi.";
+
+          proses = false;
+        }
+      ).catch(function(error) {
+        document.getElementById("status").innerText =
+          "Kamera gagal dibuka: " + error;
+      });
+    }
+  </script>
+</body>
+</html>
